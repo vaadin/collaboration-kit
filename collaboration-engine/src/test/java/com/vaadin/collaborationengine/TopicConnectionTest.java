@@ -15,9 +15,11 @@
  */
 package com.vaadin.collaborationengine;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -238,5 +240,74 @@ public class TopicConnectionTest {
         actions.forEach(Runnable::run);
         Assert.assertEquals("Activation should have run only once", 1,
                 activationCount.get());
+    }
+
+    @Test
+    public void listChangePendingWhenDeactivated_notDeliveredToSubscriber() {
+        Queue<Runnable> actions = new ArrayDeque<>();
+        MockConnectionContext context = new MockConnectionContext();
+        context.setExecutor(actions::add);
+        List<ListChangeEvent> events = new ArrayList<>();
+        engine.openTopicConnection(context, "topic", SystemUserInfo.getInstance(),
+                connection -> connection.getNamedList("list")
+                        .subscribe(events::add));
+        context.activate();
+        runAll(actions);
+
+        connection.getNamedList("list").insertLast("foo");
+        context.deactivate();
+        runAll(actions);
+
+        Assert.assertEquals(List.of(), events);
+    }
+
+    @Test
+    public void mapChangePendingWhenDeactivated_notDeliveredToSubscriber() {
+        Queue<Runnable> actions = new ArrayDeque<>();
+        MockConnectionContext context = new MockConnectionContext();
+        context.setExecutor(actions::add);
+        List<MapChangeEvent> events = new ArrayList<>();
+        engine.openTopicConnection(context, "topic", SystemUserInfo.getInstance(),
+                connection -> connection.getNamedMap("map")
+                        .subscribe(events::add));
+        context.activate();
+        runAll(actions);
+
+        map.put("key", "value");
+        context.deactivate();
+        runAll(actions);
+
+        Assert.assertEquals(List.of(), events);
+    }
+
+    @Test
+    public void listChangePendingWhenUnsubscribed_notDeliveredToSubscriber() {
+        Queue<Runnable> actions = new ArrayDeque<>();
+        MockConnectionContext context = new MockConnectionContext();
+        context.setExecutor(actions::add);
+        List<ListChangeEvent> events = new ArrayList<>();
+        AtomicReference<Registration> subscription = new AtomicReference<>();
+        engine.openTopicConnection(context, "topic", SystemUserInfo.getInstance(),
+                connection -> {
+                    subscription.set(connection.getNamedList("list")
+                            .subscribe(events::add));
+                    return null;
+                });
+        context.activate();
+        runAll(actions);
+
+        connection.getNamedList("list").insertLast("foo");
+        // Run the pending change handling, which dispatches the event
+        actions.poll().run();
+        subscription.get().remove();
+        runAll(actions);
+
+        Assert.assertEquals(List.of(), events);
+    }
+
+    private static void runAll(Queue<Runnable> actions) {
+        while (!actions.isEmpty()) {
+            actions.poll().run();
+        }
     }
 }

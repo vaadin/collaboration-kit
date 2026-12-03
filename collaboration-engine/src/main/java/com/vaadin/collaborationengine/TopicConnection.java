@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -63,15 +64,27 @@ public class TopicConnection {
             Objects.requireNonNull(subscriber, "Subscriber cannot be null");
 
             synchronized (topic) {
+                AtomicBoolean subscribed = new AtomicBoolean(true);
                 Consumer<MapChange> mapChangeNotifier = mapChange -> {
                     MapChangeEvent event = new MapChangeEvent(this, mapChange);
-                    actionDispatcher.dispatchAction(
-                            () -> subscriber.onMapChange(event));
+                    actionDispatcher.dispatchAction(() -> {
+                        /*
+                         * The event may have been queued behind a deactivation
+                         * or the removal of this subscription
+                         */
+                        if (subscribed.get()) {
+                            subscriber.onMapChange(event);
+                        }
+                    });
                 };
                 topic.getMapData(name).forEach(mapChangeNotifier);
 
-                Registration registration = subscribeToMap(name,
+                Registration mapRegistration = subscribeToMap(name,
                         mapChangeNotifier);
+                Registration registration = () -> {
+                    subscribed.set(false);
+                    mapRegistration.remove();
+                };
                 addRegistration(registration);
                 return registration;
             }
@@ -242,16 +255,28 @@ public class TopicConnection {
             Objects.requireNonNull(subscriber, "Subscriber cannot be null");
 
             synchronized (topic) {
+                AtomicBoolean subscribed = new AtomicBoolean(true);
                 Consumer<ListChange> changeNotifier = listChange -> {
                     ListChangeEvent event = new ListChangeEvent(this,
                             listChange);
-                    actionDispatcher.dispatchAction(
-                            () -> subscriber.onListChange(event));
+                    actionDispatcher.dispatchAction(() -> {
+                        /*
+                         * The event may have been queued behind a deactivation
+                         * or the removal of this subscription
+                         */
+                        if (subscribed.get()) {
+                            subscriber.onListChange(event);
+                        }
+                    });
                 };
                 topic.getListChanges(name).forEach(changeNotifier);
 
-                Registration registration = subscribeToList(name,
+                Registration listRegistration = subscribeToList(name,
                         changeNotifier);
+                Registration registration = () -> {
+                    subscribed.set(false);
+                    listRegistration.remove();
+                };
                 addRegistration(registration);
                 return registration;
             }
