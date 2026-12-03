@@ -253,12 +253,15 @@ public class TopicConnectionTest {
                         .subscribe(events::add));
         context.activate();
         runAll(actions);
-
         connection.getNamedList("list").insertLast("foo");
+        runAll(actions);
+        Assert.assertEquals("Sanity check", 1, events.size());
+
+        connection.getNamedList("list").insertLast("bar");
         context.deactivate();
         runAll(actions);
 
-        Assert.assertEquals(List.of(), events);
+        Assert.assertEquals(1, events.size());
     }
 
     @Test
@@ -272,12 +275,15 @@ public class TopicConnectionTest {
                         .subscribe(events::add));
         context.activate();
         runAll(actions);
-
         map.put("key", "value");
+        runAll(actions);
+        Assert.assertEquals("Sanity check", 1, events.size());
+
+        map.put("key", "other");
         context.deactivate();
         runAll(actions);
 
-        Assert.assertEquals(List.of(), events);
+        Assert.assertEquals(1, events.size());
     }
 
     @Test
@@ -295,14 +301,21 @@ public class TopicConnectionTest {
                 });
         context.activate();
         runAll(actions);
-
         connection.getNamedList("list").insertLast("foo");
+        runAll(actions);
+        Assert.assertEquals("Sanity check", 1, events.size());
+
+        connection.getNamedList("list").insertLast("bar");
+        Assert.assertEquals("Only the change handling should be pending", 1,
+                actions.size());
         // Run the pending change handling, which dispatches the event
         actions.poll().run();
+        Assert.assertEquals("The event delivery should be pending", 1,
+                actions.size());
         subscription.get().remove();
         runAll(actions);
 
-        Assert.assertEquals(List.of(), events);
+        Assert.assertEquals(1, events.size());
     }
 
     private static void runAll(Queue<Runnable> actions) {
