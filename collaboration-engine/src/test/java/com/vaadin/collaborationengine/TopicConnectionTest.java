@@ -268,6 +268,30 @@ public class TopicConnectionTest {
         assertNotDeliveredAfterDeactivation(inbox, log);
     }
 
+    @Test
+    public void listChangePendingWhenUnsubscribed_notDeliveredToSubscriber() {
+        List<String> log = new ArrayList<>();
+        AtomicReference<Registration> subscription = new AtomicReference<>();
+        Deque<Runnable> inbox = openQueuedConnection(
+                connection -> subscription.set(connection.getNamedList("list")
+                        .subscribe(event -> log.add("list change"))),
+                log);
+
+        connection.getNamedList("list").insertLast("item");
+        Assert.assertEquals("Only the change handling should be pending", 1,
+                inbox.size());
+        inbox.poll().run();
+        Assert.assertEquals("The change should be pending for the subscriber",
+                1, inbox.size());
+
+        subscription.get().remove();
+        drain(inbox);
+
+        Assert.assertEquals(
+                "A change still pending when the subscriber unsubscribes must not reach it",
+                List.of(), log);
+    }
+
     /**
      * Opens a second connection to the topic whose actions are queued in a FIFO
      * inbox, like the one of {@link ComponentConnectionContext}, until
