@@ -248,9 +248,9 @@ public class TopicConnectionTest {
         MockConnectionContext context = new MockConnectionContext();
         context.setExecutor(actions::add);
         List<ListChangeEvent> events = new ArrayList<>();
-        engine.openTopicConnection(context, "topic", SystemUserInfo.getInstance(),
-                connection -> connection.getNamedList("list")
-                        .subscribe(events::add));
+        engine.openTopicConnection(context, "topic",
+                SystemUserInfo.getInstance(), connection -> connection
+                        .getNamedList("list").subscribe(events::add));
         context.activate();
         runAll(actions);
         connection.getNamedList("list").insertLast("foo");
@@ -270,9 +270,9 @@ public class TopicConnectionTest {
         MockConnectionContext context = new MockConnectionContext();
         context.setExecutor(actions::add);
         List<MapChangeEvent> events = new ArrayList<>();
-        engine.openTopicConnection(context, "topic", SystemUserInfo.getInstance(),
-                connection -> connection.getNamedMap("map")
-                        .subscribe(events::add));
+        engine.openTopicConnection(context, "topic",
+                SystemUserInfo.getInstance(), connection -> connection
+                        .getNamedMap("map").subscribe(events::add));
         context.activate();
         runAll(actions);
         map.put("key", "value");
@@ -293,8 +293,8 @@ public class TopicConnectionTest {
         context.setExecutor(actions::add);
         List<ListChangeEvent> events = new ArrayList<>();
         AtomicReference<Registration> subscription = new AtomicReference<>();
-        engine.openTopicConnection(context, "topic", SystemUserInfo.getInstance(),
-                connection -> {
+        engine.openTopicConnection(context, "topic",
+                SystemUserInfo.getInstance(), connection -> {
                     subscription.set(connection.getNamedList("list")
                             .subscribe(events::add));
                     return null;
