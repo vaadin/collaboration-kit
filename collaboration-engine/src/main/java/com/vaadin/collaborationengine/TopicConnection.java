@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -63,15 +64,19 @@ public class TopicConnection {
             Objects.requireNonNull(subscriber, "Subscriber cannot be null");
 
             synchronized (topic) {
+                AtomicBoolean subscribed = new AtomicBoolean(true);
                 Consumer<MapChange> mapChangeNotifier = mapChange -> {
                     MapChangeEvent event = new MapChangeEvent(this, mapChange);
-                    actionDispatcher.dispatchAction(
-                            () -> subscriber.onMapChange(event));
+                    actionDispatcher.dispatchAction(() -> {
+                        if (subscribed.get()) {
+                            subscriber.onMapChange(event);
+                        }
+                    });
                 };
                 topic.getMapData(name).forEach(mapChangeNotifier);
 
-                Registration registration = subscribeToMap(name,
-                        mapChangeNotifier);
+                Registration registration = endingSubscription(subscribed,
+                        subscribeToMap(name, mapChangeNotifier));
                 addRegistration(registration);
                 return registration;
             }
@@ -242,16 +247,20 @@ public class TopicConnection {
             Objects.requireNonNull(subscriber, "Subscriber cannot be null");
 
             synchronized (topic) {
+                AtomicBoolean subscribed = new AtomicBoolean(true);
                 Consumer<ListChange> changeNotifier = listChange -> {
                     ListChangeEvent event = new ListChangeEvent(this,
                             listChange);
-                    actionDispatcher.dispatchAction(
-                            () -> subscriber.onListChange(event));
+                    actionDispatcher.dispatchAction(() -> {
+                        if (subscribed.get()) {
+                            subscriber.onListChange(event);
+                        }
+                    });
                 };
                 topic.getListChanges(name).forEach(changeNotifier);
 
-                Registration registration = subscribeToList(name,
-                        changeNotifier);
+                Registration registration = endingSubscription(subscribed,
+                        subscribeToList(name, changeNotifier));
                 addRegistration(registration);
                 return registration;
             }
@@ -522,6 +531,20 @@ public class TopicConnection {
 
     private boolean isActive() {
         return this.actionDispatcher != null;
+    }
+
+    /**
+     * Wraps the registration of a subscriber so that removing it, also when the
+     * connection is deactivated, ends the subscription at once: a change that
+     * was already dispatched to the subscriber but has not yet run is then
+     * dropped instead of reaching a subscriber that has been cleaned up.
+     */
+    private static Registration endingSubscription(AtomicBoolean subscribed,
+            Registration registration) {
+        return () -> {
+            subscribed.set(false);
+            registration.remove();
+        };
     }
 
     private void addRegistration(Registration registration) {
