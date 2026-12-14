@@ -17,6 +17,7 @@ package com.vaadin.collaborationengine;
 
 import java.util.Objects;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Composite;
 import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.HasEnabled;
@@ -25,6 +26,7 @@ import com.vaadin.flow.component.HasStyle;
 import com.vaadin.flow.component.messages.MessageInput;
 import com.vaadin.flow.component.messages.MessageInputI18n;
 import com.vaadin.flow.component.messages.MessageInputVariant;
+import com.vaadin.flow.component.shared.HasPrefix;
 import com.vaadin.flow.component.shared.HasThemeVariant;
 import com.vaadin.flow.component.shared.HasTooltip;
 import com.vaadin.flow.component.shared.Tooltip;
@@ -50,7 +52,8 @@ import com.vaadin.flow.shared.Registration;
 @Deprecated(since = "25.3", forRemoval = true)
 public class CollaborationMessageInput extends Composite<MessageInput>
         implements Focusable<CollaborationMessageInput>, HasSize, HasStyle,
-        HasEnabled, HasTooltip, HasThemeVariant<MessageInputVariant> {
+        HasEnabled, HasPrefix, HasTooltip,
+        HasThemeVariant<MessageInputVariant> {
 
     static {
         UsageStatistics.markAsUsed(
@@ -107,6 +110,61 @@ public class CollaborationMessageInput extends Composite<MessageInput>
      */
     public void setSubmitDisabled(boolean submitDisabled) {
         getContent().setSubmitDisabled(submitDisabled);
+    }
+
+    /**
+     * Gets the component in the header of the message input.
+     *
+     * @return the header component, or {@code null} if none is set
+     * @see #setHeaderComponent(Component)
+     * @since 25.4
+     */
+    public Component getHeaderComponent() {
+        return getContent().getHeaderComponent();
+    }
+
+    /**
+     * Sets a component to display in the header of the message input, above the
+     * text area and the Send button. Use it, for example, to show attachments
+     * that are about to be sent with the message. Setting a new component
+     * replaces the previous one.
+     * <p>
+     * Passing {@code null} removes the current header component. By default,
+     * there is no header component.
+     *
+     * @param component
+     *            the header component, or {@code null} to remove it
+     * @since 25.4
+     */
+    public void setHeaderComponent(Component component) {
+        getContent().setHeaderComponent(component);
+    }
+
+    /**
+     * Gets the component in the footer of the message input.
+     *
+     * @return the footer component, or {@code null} if none is set
+     * @see #setFooterComponent(Component)
+     * @since 25.4
+     */
+    public Component getFooterComponent() {
+        return getContent().getFooterComponent();
+    }
+
+    /**
+     * Sets a component to display in the footer of the message input, below the
+     * text area and the Send button. Use it, for example, to show a hint or
+     * extra actions. Setting a new component replaces the previous one.
+     * <p>
+     * Passing {@code null} removes the current footer component. By default,
+     * there is no footer component.
+     *
+     * @param component
+     *            the footer component, or {@code null} to remove it
+     * @since 25.4
+     */
+    public void setFooterComponent(Component component) {
+        getContent().setFooterComponent(component);
     }
 
     /**
