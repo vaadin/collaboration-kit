@@ -30,7 +30,9 @@ import com.vaadin.collaborationengine.util.MockService;
 import com.vaadin.collaborationengine.util.MockUI;
 import com.vaadin.collaborationengine.util.ReflectionUtils;
 import com.vaadin.collaborationengine.util.TestUtils;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.messages.MessageInput;
 import com.vaadin.flow.component.messages.MessageListItem;
@@ -157,6 +159,55 @@ public class CollaborationMessageInputTest {
 
         messageInput.setSubmitDisabled(false);
         Assert.assertFalse(messageInput.getContent().isSubmitDisabled());
+    }
+
+    @Test
+    public void setHeaderComponent_delegatesToMessageInput() {
+        CollaborationMessageInput messageInput = client1.messageInput;
+        Assert.assertNull(messageInput.getHeaderComponent());
+
+        TestComponent header = new TestComponent();
+        messageInput.setHeaderComponent(header);
+        Assert.assertSame(header, messageInput.getHeaderComponent());
+        Assert.assertSame(header,
+                messageInput.getContent().getHeaderComponent());
+
+        messageInput.setHeaderComponent(null);
+        Assert.assertNull(messageInput.getContent().getHeaderComponent());
+    }
+
+    @Test
+    public void setFooterComponent_delegatesToMessageInput() {
+        CollaborationMessageInput messageInput = client1.messageInput;
+        Assert.assertNull(messageInput.getFooterComponent());
+
+        TestComponent footer = new TestComponent();
+        messageInput.setFooterComponent(footer);
+        Assert.assertSame(footer, messageInput.getFooterComponent());
+        Assert.assertSame(footer,
+                messageInput.getContent().getFooterComponent());
+
+        messageInput.setFooterComponent(null);
+        Assert.assertNull(messageInput.getContent().getFooterComponent());
+    }
+
+    @Test
+    public void setPrefixComponent_appliesToMessageInput() {
+        CollaborationMessageInput messageInput = client1.messageInput;
+        Assert.assertNull(messageInput.getPrefixComponent());
+
+        TestComponent prefix = new TestComponent();
+        messageInput.setPrefixComponent(prefix);
+        Assert.assertSame(prefix, messageInput.getPrefixComponent());
+        Assert.assertSame(prefix,
+                messageInput.getContent().getPrefixComponent());
+
+        messageInput.setPrefixComponent(null);
+        Assert.assertNull(messageInput.getContent().getPrefixComponent());
+    }
+
+    @Tag("div")
+    private static class TestComponent extends Component {
     }
 
     private static List<String> blackListedMethods = Arrays
