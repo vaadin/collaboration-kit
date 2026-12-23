@@ -126,9 +126,9 @@
 
             <properties>
                 <vaadin.productionMode>true</vaadin.productionMode>
-                <!-- The contentSecurityPolicy build setting of build-frontend:
-                     the application runs only with the policy mode it is
-                     built for -->
+                <!-- The contentSecurityPolicy build setting of build-frontend.
+                     A production application built for strict starts only
+                     with the strict override that Jetty passes. -->
                 <vaadin.contentSecurityPolicy>strict</vaadin.contentSecurityPolicy>
             </properties>
 
