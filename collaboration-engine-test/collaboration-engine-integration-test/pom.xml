@@ -13,6 +13,13 @@
         <version>25.5-SNAPSHOT</version>
     </parent>
 
+    <properties>
+        <!-- The Content Security Policy mode of the application: Jetty
+             passes it as the override, and the production build is built
+             for it. Pass -Dvaadin.contentSecurityPolicy=off to turn it off. -->
+        <vaadin.contentSecurityPolicy>strict</vaadin.contentSecurityPolicy>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>jakarta.servlet</groupId>
@@ -90,7 +97,7 @@
                         call that needs unsafe-eval is caught by the ITs. The
                         production build is built for the same mode, see
                         the build-frontend configuration below. -->
-                        <vaadin.contentSecurityPolicyOverride>strict</vaadin.contentSecurityPolicyOverride>
+                        <vaadin.contentSecurityPolicyOverride>${vaadin.contentSecurityPolicy}</vaadin.contentSecurityPolicyOverride>
                     </systemProperties>
                 </configuration>
             </plugin>
@@ -146,10 +153,11 @@
                                     <goal>build-frontend</goal>
                                 </goals>
                                 <configuration>
-                                    <!-- A production application built for
-                                         strict starts only with the strict
-                                         override that Jetty passes -->
-                                    <contentSecurityPolicy>strict</contentSecurityPolicy>
+                                    <!-- Built for the mode of the override
+                                         that Jetty passes, which is the only
+                                         one a production build for strict
+                                         or off accepts -->
+                                    <contentSecurityPolicy>${vaadin.contentSecurityPolicy}</contentSecurityPolicy>
                                 </configuration>
                             </execution>
                         </executions>
