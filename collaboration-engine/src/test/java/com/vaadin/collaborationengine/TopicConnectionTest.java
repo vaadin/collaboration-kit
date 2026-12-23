@@ -15,13 +15,16 @@
  */
 package com.vaadin.collaborationengine;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -238,5 +241,98 @@ public class TopicConnectionTest {
         actions.forEach(Runnable::run);
         Assert.assertEquals("Activation should have run only once", 1,
                 activationCount.get());
+    }
+
+    @Test
+    public void listChangePendingWhenDeactivated_notDeliveredAfterDeactivation() {
+        List<String> log = new ArrayList<>();
+        Deque<Runnable> inbox = openQueuedConnection(
+                connection -> connection.getNamedList("list")
+                        .subscribe(event -> log.add("list change")),
+                log);
+
+        connection.getNamedList("list").insertLast("item");
+
+        assertNotDeliveredAfterDeactivation(inbox, log);
+    }
+
+    @Test
+    public void mapChangePendingWhenDeactivated_notDeliveredAfterDeactivation() {
+        List<String> log = new ArrayList<>();
+        Deque<Runnable> inbox = openQueuedConnection(connection -> connection
+                .getNamedMap("map").subscribe(event -> log.add("map change")),
+                log);
+
+        map.put("key", "value");
+
+        assertNotDeliveredAfterDeactivation(inbox, log);
+    }
+
+    @Test
+    public void listChangePendingWhenUnsubscribed_notDeliveredToSubscriber() {
+        List<String> log = new ArrayList<>();
+        AtomicReference<Registration> subscription = new AtomicReference<>();
+        Deque<Runnable> inbox = openQueuedConnection(
+                connection -> subscription.set(connection.getNamedList("list")
+                        .subscribe(event -> log.add("list change"))),
+                log);
+
+        connection.getNamedList("list").insertLast("item");
+        Assert.assertEquals("Only the change handling should be pending", 1,
+                inbox.size());
+        inbox.poll().run();
+        Assert.assertEquals("The change should be pending for the subscriber",
+                1, inbox.size());
+
+        subscription.get().remove();
+        drain(inbox);
+
+        Assert.assertEquals(
+                "A change still pending when the subscriber unsubscribes must not reach it",
+                List.of(), log);
+    }
+
+    /**
+     * Opens a second connection to the topic whose actions are queued in a FIFO
+     * inbox, like the one of {@link ComponentConnectionContext}, until
+     * {@link #drain(Deque)} runs them.
+     */
+    private Deque<Runnable> openQueuedConnection(
+            Consumer<TopicConnection> subscribe, List<String> log) {
+        Deque<Runnable> inbox = new ArrayDeque<>();
+        MockConnectionContext queuedContext = new MockConnectionContext();
+        queuedContext.setExecutor(inbox::add);
+        engine.openTopicConnection(queuedContext, "topic",
+                SystemUserInfo.getInstance(), connection -> {
+                    subscribe.accept(connection);
+                    return () -> log.add("deactivated");
+                });
+        queuedContext.activate();
+        drain(inbox);
+        Assert.assertEquals("Sanity check", List.of(), log);
+        this.queuedContext = queuedContext;
+        return inbox;
+    }
+
+    private MockConnectionContext queuedContext;
+
+    private void assertNotDeliveredAfterDeactivation(Deque<Runnable> inbox,
+            List<String> log) {
+        Assert.assertFalse("The change should be pending", inbox.isEmpty());
+
+        queuedContext.deactivate();
+        drain(inbox);
+
+        Assert.assertEquals(
+                "A change still pending when the connection is deactivated must not reach the subscriber after its deactivation",
+                "deactivated", log.get(log.size() - 1));
+    }
+
+    /** Runs queued actions in order, including those they queue. */
+    private static void drain(Deque<Runnable> inbox) {
+        Runnable action;
+        while ((action = inbox.poll()) != null) {
+            action.run();
+        }
     }
 }
