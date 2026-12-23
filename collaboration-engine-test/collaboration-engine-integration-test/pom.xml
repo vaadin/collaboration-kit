@@ -13,6 +13,13 @@
         <version>25.5-SNAPSHOT</version>
     </parent>
 
+    <properties>
+        <!-- The Content Security Policy mode of the application: Jetty
+             passes it as the override, and the production build is built
+             for it. Pass -Dvaadin.contentSecurityPolicy=off to turn it off. -->
+        <vaadin.contentSecurityPolicy>strict</vaadin.contentSecurityPolicy>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>jakarta.servlet</groupId>
@@ -87,8 +94,10 @@
                     <systemProperties>
                         <!-- Fail on any JavaScript sent as a string, and send
                         a strict Content Security Policy header, so that a
-                        call that needs unsafe-eval is caught by the ITs -->
-                        <vaadin.contentSecurityPolicy>strict</vaadin.contentSecurityPolicy>
+                        call that needs unsafe-eval is caught by the ITs. The
+                        production build is built for the same mode, see
+                        the build-frontend configuration below. -->
+                        <vaadin.contentSecurityPolicyOverride>${vaadin.contentSecurityPolicy}</vaadin.contentSecurityPolicyOverride>
                     </systemProperties>
                 </configuration>
             </plugin>
@@ -143,6 +152,13 @@
                                 <goals>
                                     <goal>build-frontend</goal>
                                 </goals>
+                                <configuration>
+                                    <!-- Built for the mode of the override
+                                         that Jetty passes, which is the only
+                                         one a production build for strict
+                                         or off accepts -->
+                                    <contentSecurityPolicy>${vaadin.contentSecurityPolicy}</contentSecurityPolicy>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>
