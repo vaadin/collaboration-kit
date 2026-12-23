@@ -89,7 +89,7 @@
                         a strict Content Security Policy header, so that a
                         call that needs unsafe-eval is caught by the ITs. The
                         production build is built for the same mode, see
-                        vaadin.contentSecurityPolicy below. -->
+                        the build-frontend configuration below. -->
                         <vaadin.contentSecurityPolicyOverride>strict</vaadin.contentSecurityPolicyOverride>
                     </systemProperties>
                 </configuration>
@@ -126,10 +126,6 @@
 
             <properties>
                 <vaadin.productionMode>true</vaadin.productionMode>
-                <!-- The contentSecurityPolicy build setting of build-frontend.
-                     A production application built for strict starts only
-                     with the strict override that Jetty passes. -->
-                <vaadin.contentSecurityPolicy>strict</vaadin.contentSecurityPolicy>
             </properties>
 
             <dependencies>
@@ -149,6 +145,12 @@
                                 <goals>
                                     <goal>build-frontend</goal>
                                 </goals>
+                                <configuration>
+                                    <!-- A production application built for
+                                         strict starts only with the strict
+                                         override that Jetty passes -->
+                                    <contentSecurityPolicy>strict</contentSecurityPolicy>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>
